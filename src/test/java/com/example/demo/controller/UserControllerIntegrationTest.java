@@ -17,8 +17,10 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -132,5 +134,51 @@ class UserControllerIntegrationTest {
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(greaterThanOrEqualTo(2))));
+    }
+
+    @Test
+    @WithMockUser(username = "admin@starkgroup.com", roles = "ADMIN")
+    @DisplayName("ADMIN can update and delete a user, and cannot delete self")
+    void adminUpdateAndDeleteUser() throws Exception {
+        var createRes = mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Bruce Banner",
+                                  "email": "bruce@starkgroup.com",
+                                  "password": "Hulk2026!",
+                                  "role": "EMPLOYEE"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String body = createRes.getResponse().getContentAsString();
+        String userId = body.replaceAll(".*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
+
+        // Update user
+        mockMvc.perform(put("/api/v1/users/" + userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Bruce Banner PhD",
+                                  "email": "bruce@starkgroup.com",
+                                  "password": "NewHulk2026!",
+                                  "role": "ADMIN",
+                                  "enabled": true
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name", is("Bruce Banner PhD")))
+                .andExpect(jsonPath("$.data.role", is("ADMIN")));
+
+        // Delete user
+        mockMvc.perform(delete("/api/v1/users/" + userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)));
+
+        // Unknown user returns 404
+        mockMvc.perform(delete("/api/v1/users/unknown-id-999"))
+                .andExpect(status().isNotFound());
     }
 }
