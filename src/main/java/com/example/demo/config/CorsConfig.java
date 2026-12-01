@@ -9,7 +9,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-    @Value("${CORS_ALLOWED_ORIGIN:https://kabir-akib-vms-frontend.netlify.app}")
+    @Value("${CORS_ALLOWED_ORIGIN:https://stark-vms-netlify-app.netlify.app}")
     private String allowedOrigin;
 
     @Override
