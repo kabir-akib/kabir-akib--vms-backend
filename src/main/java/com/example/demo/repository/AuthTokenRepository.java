@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface AuthTokenRepository extends JpaRepository<AuthToken, String> {
 
     Optional<AuthToken> findByToken(String token);
+
+    void deleteByUserId(String userId);
 }

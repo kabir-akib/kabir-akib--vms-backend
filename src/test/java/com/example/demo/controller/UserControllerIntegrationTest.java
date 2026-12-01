@@ -156,14 +156,14 @@ class UserControllerIntegrationTest {
         String body = createRes.getResponse().getContentAsString();
         String userId = body.replaceAll(".*\"id\"\\s*:\\s*\"([^\"]+)\".*", "$1");
 
-        // Update user
+        // Update user with empty password (keep existing password)
         mockMvc.perform(put("/api/v1/users/" + userId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "name": "Bruce Banner PhD",
                                   "email": "bruce@starkgroup.com",
-                                  "password": "NewHulk2026!",
+                                  "password": "",
                                   "role": "ADMIN",
                                   "enabled": true
                                 }
@@ -172,7 +172,18 @@ class UserControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.name", is("Bruce Banner PhD")))
                 .andExpect(jsonPath("$.data.role", is("ADMIN")));
 
-        // Delete user
+        // Log in as Bruce so an AuthToken row exists in auth_tokens
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "bruce@starkgroup.com",
+                                  "password": "Hulk2026!"
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        // Delete user (must also clean up auth_tokens FK)
         mockMvc.perform(delete("/api/v1/users/" + userId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success", is(true)));

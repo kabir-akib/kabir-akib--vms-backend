@@ -6,6 +6,7 @@ import com.example.demo.dto.response.UserSummaryResponse;
 import com.example.demo.exception.InvalidOperationException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.model.entity.User;
+import com.example.demo.repository.AuthTokenRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.service.UserService;
 import org.slf4j.Logger;
@@ -25,10 +26,14 @@ public class UserServiceImpl implements UserService {
     private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
 
     private final UserRepository userRepository;
+    private final AuthTokenRepository authTokenRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserServiceImpl(UserRepository userRepository,
+                           AuthTokenRepository authTokenRepository,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.authTokenRepository = authTokenRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -94,6 +99,7 @@ public class UserServiceImpl implements UserService {
             throw new InvalidOperationException("You cannot delete your own account.");
         }
 
+        authTokenRepository.deleteByUserId(id);
         userRepository.delete(user);
         log.info("Deleted user account id={} email={}", id, user.getEmail());
     }

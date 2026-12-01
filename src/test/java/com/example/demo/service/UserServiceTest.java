@@ -6,6 +6,7 @@ import com.example.demo.dto.response.UserSummaryResponse;
 import com.example.demo.exception.InvalidOperationException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.model.entity.User;
+import com.example.demo.repository.AuthTokenRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,13 +36,16 @@ class UserServiceTest {
     private UserRepository userRepository;
 
     @Mock
+    private AuthTokenRepository authTokenRepository;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     private UserServiceImpl userService;
 
     @BeforeEach
     void setUp() {
-        userService = new UserServiceImpl(userRepository, passwordEncoder);
+        userService = new UserServiceImpl(userRepository, authTokenRepository, passwordEncoder);
     }
 
     @Test
